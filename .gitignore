@@ -1,0 +1,3 @@
+.env
+*.shortcut
+__pycache__/

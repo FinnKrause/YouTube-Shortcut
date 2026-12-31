@@ -1,0 +1,26 @@
+services:
+  ytdl:
+    build: ./service
+    restart: unless-stopped
+    init: true
+    environment:
+      API_TOKEN: ${API_TOKEN:?Run ./setup.sh first}
+      YTDLP_CHANNEL: ${YTDLP_CHANNEL:-stable}
+      KEEP_MINUTES: ${KEEP_MINUTES:-30}
+      JOB_TIMEOUT_MINUTES: ${JOB_TIMEOUT_MINUTES:-60}
+    ports:
+      # Plain HTTP, for your reverse proxy only.
+      - "${BIND:-127.0.0.1:8080}:8080"
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/app
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: {max-size: 5m, max-file: "2"}
+
+volumes:
+  data:
