@@ -48,6 +48,10 @@ Before the first use:
 In YouTube, tap Share, then More, then FK-YT-Download. You can also copy a link and start the shortcut directly.
 Keep the Shortcuts app open until "Saved" appears.
 
+Notifications tell you what is happening: waiting, downloading with percentage, speed and time left, processing,
+converting (rarely needed) and sending. A short download skips most of them. While the file travels from the server
+to your device there is no percentage, because Shortcuts can't show one.
+
 - Video goes to the Photos album `FK-YT-Download`.
 - Audio goes to iCloud Drive › Shortcuts › `FK-YT-Download`. For a folder stored only on the device,
   edit the shortcut's Save File action and tap the folder.
@@ -73,6 +77,9 @@ Anyone who has the shortcut has the token. To lock everyone out, put a new one i
 ## If something fails
 
     docker compose logs --tail 50
+
+The log shows how long each download took and how large the file is. If that is quick but the video still takes long
+to arrive, the connection between the server and your device is the slow part. A lower quality helps then.
 
 "YouTube is refusing downloads" means YouTube has flagged the connection for a while, usually after many
 downloads in a short time.

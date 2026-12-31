@@ -96,9 +96,12 @@ class Workflow:
 
     # Blocks: open one, then call otherwise()/end() with the returned group.
     def when(self, ref: dict, condition: int, string: str) -> str:
+        # Always compare the output of a Text action. For values of unknown type, such as those
+        # from Get Dictionary Value, Shortcuts drops the comparison text on import.
+        plain = output(self.add("gettext", WFTextActionText=text(ref)), "Text")
         group = str(uuid.uuid4()).upper()
         self.add("conditional", GroupingIdentifier=group, WFControlFlowMode=0,
-                 WFInput={"Type": "Variable", "Variable": attach(ref)},
+                 WFInput={"Type": "Variable", "Variable": attach(plain)},
                  WFCondition=condition, WFConditionalActionString=string)
         return group
 
@@ -155,13 +158,19 @@ def build(public_url: str, token: str, handoff: bool) -> dict:
     w.stop()
     w.end(group)
     job = w.set("Job", w.value("id", created))
-    w.notify(text("Preparing your download. Keep Shortcuts open."))
+    w.set("Step", w.value("step", created))
+    w.notify(text("Looking up the video. Keep Shortcuts open."))
 
-    # Ask until finished. The server holds each request for up to 20 seconds.
+    # Ask until finished. The server answers when it has a new status text, or after 20 seconds.
     loop = str(uuid.uuid4()).upper()
-    w.add("repeat.count", GroupingIdentifier=loop, WFControlFlowMode=0, WFRepeatCount=180)
-    state = w.request(text(server, "/jobs/", job), secret)
-    status = w.set("Status", w.value("status", state))
+    w.add("repeat.count", GroupingIdentifier=loop, WFControlFlowMode=0, WFRepeatCount=200)
+    state = w.request(text(server, "/jobs/", job, "?seen=", variable("Step")), secret)
+    status = w.value("status", state)
+
+    news = w.when(w.value("news", state), IS, "yes")
+    w.set("Step", w.value("step", state))
+    w.notify(text(w.value("text", state)))
+    w.end(news)
 
     done = w.when(status, IS, "done")
     filename = w.set("Filename", w.value("filename", state))
